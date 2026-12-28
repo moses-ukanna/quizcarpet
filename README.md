@@ -1,6 +1,6 @@
 # Quizcarpet
 
-A practice quiz for the 2025 U.S. naturalization civics test. All 128 questions at every level. No account, no tracking, no build step.
+A practice quiz for the 2025 U.S. naturalization civics test. All 128 questions at every level. Every right answer weaves a knot in the carpet. No account, no tracking, no build step.
 
 | Level | How you answer |
 | --- | --- |
@@ -35,4 +35,6 @@ Four more depend on where you live (senator, representative, governor, state cap
 
 Questions and accepted answers: USCIS form M-1778 (09/25). Wrong choices were written for this quiz. Not affiliated with USCIS or the U.S. government.
 
-Font: Public Sans, SIL Open Font License (`FONT-LICENSE.txt`).
+Font: Rubik, SIL Open Font License (`FONT-LICENSE.txt`).
+
+by WiredHash
