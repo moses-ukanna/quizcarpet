@@ -1,4 +1,4 @@
-# 128 Civics Quiz
+# Quizcarpet
 
 A practice quiz for the 2025 U.S. naturalization civics test. All 128 questions at every level. No account, no tracking, no build step.
 

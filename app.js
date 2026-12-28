@@ -17,8 +17,8 @@ let level = "easy", size = 128, run = null, view = null;
 
 // Saved on this device only: unfinished runs, one per level and length.
 let saved = {};
-try { saved = JSON.parse(localStorage.getItem("civics128")) || {}; } catch { }
-const keep = () => { try { localStorage.setItem("civics128", JSON.stringify(saved)); } catch { } };
+try { saved = JSON.parse(localStorage.getItem("quizcarpet")) || {}; } catch { }
+const keep = () => { try { localStorage.setItem("quizcarpet", JSON.stringify(saved)); } catch { } };
 const slot = () => level + size;
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -39,8 +39,8 @@ function home() {
     `<button class="row ${on ? "on" : ""}" role="radio" aria-checked="${on}" data-${group}="${value}"><span class="oval"></span><span><b>${title}</b><small>${about}</small></span><span class="state">${state}</span></button>`;
   const progress = l => { const r = saved[l + size]; return r ? `${r.at} of ${r.list.length}` : ""; };
   const old = saved[slot()];
-  show(`<h1>Practice for the U.S. civics test</h1>
-    <p class="lead">All 128 questions from the 2025 test, at every level. Fill in an oval to choose.</p>
+  show(`<h1>Quizcarpet</h1>
+    <p class="lead">Practice for the U.S. civics test. All 128 questions from the 2025 version, at every level.</p>
     <section class="contest"><div class="head"><h2 id="l1">Level</h2></div><div role="radiogroup" aria-labelledby="l1">
       ${Object.entries(LEVELS).map(([k, l]) => row("level", k, l.name, l.about, k === level, progress(k))).join("")}</div></section>
     <section class="contest"><div class="head"><h2 id="l2">Length</h2></div><div role="radiogroup" aria-labelledby="l2">
