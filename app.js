@@ -52,7 +52,7 @@ function show(html) { app.innerHTML = html; scrollTo(0, 0); app.focus({ preventS
 function home() {
   view = "home"; run = null; page("home");
   const block = ([k, l]) => {
-    const old = mode === "practice" && saved[k + 128];
+    const old = saved[k + 128];
     return `<button class="level ${k}" data-level="${k}"><b>${l.name}</b><span>${old ? `Continue at question ${old.at + 1} of ${old.list.length}` : l.about}</span></button>` +
       (old ? `<button class="link" data-again="${k}">Start ${l.name} again</button>` : "");
   };
@@ -61,15 +61,15 @@ function home() {
     <h1>Quizcarpet</h1>
     <p class="lead">Practice for the U.S. civics test. Every right answer weaves a knot. Finish the carpet.</p>
     <div class="length" role="radiogroup" aria-label="Practice or exam">${tab("practice", "Practice")}${tab("exam", "Exam")}</div>
-    <p class="about">${mode === "exam" ? `${EXAM.size} random questions, different every time. Get ${EXAM.pass} right to pass. You see your marks at the end.` : "All 128 questions. Stop any time, your place is saved on this device."}</p>
-    ${Object.entries(LEVELS).map(block).join("")}`);
+    <p class="about">${mode === "exam" ? `${EXAM.size} random questions, different every time. Type each answer. Get ${EXAM.pass} right to pass. You see your marks at the end.` : "All 128 questions. Stop any time, your place is saved on this device."}</p>
+    ${mode === "exam" ? `<button class="level exam" data-do="exam"><b>Start exam</b><span>No choices, no hints.</span></button>` : Object.entries(LEVELS).map(block).join("")}`);
 }
 
-function start(level, list, review = false) {
-  const exam = mode === "exam" && !review;
+function start(level, list, review = false, exam = false) {
   run = { level, exam, review, list: shuffle(list || ALL).slice(0, exam ? EXAM.size : undefined), at: 0, missed: [], given: {} };
   store(); ask();
 }
+const startExam = () => start("hard", null, false, true);
 function store() {
   if (run.review || run.exam) return;
   if (run.at >= run.list.length) delete saved[run.level + 128]; else saved[run.level + 128] = run;
@@ -78,7 +78,7 @@ function store() {
 
 let q, picked, done;
 function ask() {
-  view = "ask"; done = false; picked = []; page(run.level);
+  view = "ask"; done = false; picked = []; page(run.exam ? "exam" : run.level);
   q = BANK[run.list[run.at]];
   let body, hint = "";
   if (q.kind === "local") {
@@ -90,9 +90,9 @@ function ask() {
   } else {
     if (q.pick > 1) hint = `<p class="hint">Choose ${NUM[q.pick]}.</p>`;
     const options = shuffle([...shuffle(q.right).slice(0, q.pick).map(t => [t, 1]), ...shuffle(q.wrong).slice(0, LEVELS[run.level].wrong).map(t => [t, 0])]);
-    body = `<div>${options.map(([t, ok]) => `<button class="row" aria-pressed="false" data-ok="${ok}"><span>${esc(t)}</span><span class="state"></span></button>`).join("")}</div>${run.exam ? `<button class="go" data-do="submit" disabled>Next question</button>` : ""}`;
+    body = `<div>${options.map(([t, ok]) => `<button class="row" aria-pressed="false" data-ok="${ok}"><span>${esc(t)}</span><span class="state"></span></button>`).join("")}</div>`;
   }
-  show(`<div class="top"><span>${LEVELS[run.level].name}${run.exam ? " exam" : ""}, ${run.exam ? "" : "question "}${run.at + 1} of ${run.list.length}</span><button class="link" data-do="home">${run.exam ? "End exam" : run.review ? "Stop" : "Save and stop"}</button></div>
+  show(`<div class="top"><span>${run.exam ? "Exam" : LEVELS[run.level].name}, question ${run.at + 1} of ${run.list.length}</span><button class="link" data-do="home">${run.exam ? "End exam" : run.review ? "Stop" : "Save and stop"}</button></div>
     <div id="strip">${strip()}</div>
     <h1 class="question">${esc(q.q)}</h1>${hint}${body}
     <div id="after" aria-live="polite"></div>`);
@@ -105,14 +105,14 @@ function mark(ok) {
 }
 // Exam answers are kept quiet until the results page.
 function record(ok, given) { done = true; mark(ok); run.given[q.n] = given; run.at++; next(); }
-function finish(ok, { typed = false } = {}) {
+function finish(ok, { typed = false, skipped = false } = {}) {
   done = true; mark(ok);
   run.at++; store();
   $("#strip").innerHTML = strip(true);
   const many = q.accepted.length > 1;
   const office = q.kind === "official" ? `<p>Checked ${CHECKED}. <a href="https://www.uscis.gov/citizenship/testupdates" target="_blank" rel="noopener">See the current answer on uscis.gov</a></p>` : "";
   const paint = good => {
-    $("#after").innerHTML = `<div class="result ${good ? "" : "bad"} ${q.accepted.length > 8 ? "many" : ""}"><h2>${good ? "Correct" : typed ? "Not a match" : "Wrong"}</h2>
+    $("#after").innerHTML = `<div class="result ${good ? "" : "bad"} ${q.accepted.length > 8 ? "many" : ""}"><h2>${good ? "Correct" : typed ? "Not a match" : skipped ? "Here is the answer" : "Wrong"}</h2>
       <p>${many ? "Accepted answers:" : "Accepted answer:"}</p><ul>${q.accepted.map(a => `<li>${esc(a)}</li>`).join("")}</ul>${office}
       ${typed ? `<button class="link" data-do="flip">${good ? "Count it as wrong" : "I was right, count it"}</button>` : ""}</div>${nextButton()}`;
   };
@@ -125,14 +125,9 @@ const nextButton = () => `<button class="go" data-do="next">${run.at < run.list.
 
 function choose(row) {
   if (done) return;
-  if (run.exam && !row.classList.contains("on") && picked.length === q.pick) {
-    const first = picked.shift();
-    first.classList.remove("on"); first.setAttribute("aria-pressed", false);
-  }
   const on = row.classList.toggle("on");
   row.setAttribute("aria-pressed", on);
   picked = on ? [...picked, row] : picked.filter(r => r !== row);
-  if (run.exam) { $("[data-do=submit]").disabled = picked.length < q.pick; return; }
   if (picked.length < q.pick) return;
   $$(".row").forEach(r => {
     const good = r.dataset.ok === "1", mine = picked.includes(r);
@@ -160,12 +155,12 @@ function results() {
   const pass = run.exam ? right >= EXAM.pass : right / total >= .6;
   const item = n => {
     const m = BANK[n], given = run.given?.[n];
-    return `<div class="missed"><b>${esc(m.q)}</b>${given ? `<p>You said: ${esc(given)}</p>` : ""}<p>${m.kind === "local" ? "Depends on where you live." : `${m.accepted.length > 1 ? "Accepted answers" : "Accepted answer"}: ${esc(m.accepted.slice(0, Math.max(3, m.pick)).join("; "))}`}</p>${run.exam && run.level === "hard" && given ? `<button class="link" data-count="${n}">I was right, count it</button>` : ""}</div>`;
+    return `<div class="missed"><b>${esc(m.q)}</b>${given ? `<p>You said: ${esc(given)}</p>` : ""}<p>${m.kind === "local" ? "Depends on where you live." : `${m.accepted.length > 1 ? "Accepted answers" : "Accepted answer"}: ${esc(m.accepted.slice(0, Math.max(3, m.pick)).join("; "))}`}</p>${run.exam && given ? `<button class="link" data-count="${n}">I was right, count it</button>` : ""}</div>`;
   };
-  const line = run.exam ? `The pass mark is ${EXAM.pass} out of ${EXAM.size}.` : "The real test needs 12 right out of 20, which is 60%.";
+  const line = run.exam ? `The pass mark is ${EXAM.pass} out of ${EXAM.size}, same as the real test.` : `The real test needs 12 right out of 20, which is 60%. You got ${Math.round(right / total * 100)}% on ${LEVELS[run.level].name}.`;
   show(`${carpet(knots(), total > 40 ? 8 : total > 9 ? 4 : 1)}
     <p class="score">${right}/${total}</p><p class="verdict">${right === total ? "A perfect carpet" : pass ? (run.exam ? "You passed the exam" : "You passed") : "Not a pass yet"}</p>
-    <p class="lead">${line} You got ${Math.round(right / total * 100)}% on ${LEVELS[run.level].name}.</p>
+    <p class="lead">${line}</p>
     ${run.exam ? `<button class="go" data-do="another">Take another exam</button>` : ""}
     ${run.missed.length ? `<section class="review"><h2>Questions to review (${run.missed.length})</h2>${run.missed.map(item).join("")}</section>
     <button class="go" data-do="retry">Practice these ${run.missed.length}</button>` : ""}
@@ -183,16 +178,20 @@ app.addEventListener("click", e => {
     run.missed = run.missed.filter(n => n !== +d.count);
     results();
   } else if (d.level) {
-    run = mode === "practice" ? saved[d.level + 128] : null;
+    run = saved[d.level + 128];
     run ? ask() : start(d.level);
   } else if (d.again) {
     start(d.again);
   } else if (d.ok) choose(b);
   else ({
-    home, next, look, another: () => start(run.level),
-    submit: () => record(picked.every(r => r.dataset.ok === "1"), picked.map(r => r.firstElementChild.textContent).join("; ")),
+    home, next, look, exam: startExam, another: startExam,
     retry: () => start(run.level, run.missed, true), flip: () => finish.flip(), had: () => selfMark(true), hadnot: () => selfMark(false),
-    unknown: () => { if (run.exam) return record(false, ""); lock(); finish(false); }
+    unknown: () => {
+      // A slip of the thumb must never throw away a typed answer: if every line is filled, mark it.
+      if ($$(".write input").every(i => i.value.trim())) return $(".write").requestSubmit();
+      if (run.exam) return record(false, "");
+      lock(); finish(false, { skipped: true });
+    }
   })[d.do]?.();
 });
 const lock = () => $$(".write input").forEach(i => i.disabled = true) || $$(".write button").forEach(b => b.remove());
