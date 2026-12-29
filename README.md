@@ -8,7 +8,10 @@ A practice quiz for the 2025 U.S. naturalization civics test. All 128 questions 
 | Medium | Pick from 5 choices |
 | Hard | Type the answer |
 
-Take all 128 (your place is saved in the browser) or a random 20. The pass mark is 60%, same as the real test.
+Two ways to use each level:
+
+- **Practice**: all 128 questions with the answer after each one. Your place is saved in the browser.
+- **Exam**: 20 random questions from the 128, different every time. 12 right to pass. Marks show at the end.
 
 ## Run it
 
